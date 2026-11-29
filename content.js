@@ -110,10 +110,31 @@ video:fullscreen {
     if (root && style.parentNode !== root) root.appendChild(style);
   }
 
+  // Sites skipped because they are already dark often switch to dark only once
+  // their own CSS/JS has loaded, so the browser first paints its default white.
+  // On those sites we paint a dark page background and dark browser UI colours
+  // from the first frame. :where() has zero specificity, so any background or
+  // color-scheme the site sets itself still wins.
+  const GUARD_CSS = ':where(html) { background-color: #181818; color-scheme: dark; }';
+
+  function isGuarded() {
+    if (shouldApply()) return false;
+    if (settings.sites[siteKey] !== undefined) return false; // user chose explicitly
+    if (!settings.enabled || !settings.autoDetect) return false;
+    return isTop && siteIsDark();
+  }
+
+  // 'invert' = full dark mode, 'guard' = dark background only, 'off' = nothing.
+  function mode() {
+    if (shouldApply()) return 'invert';
+    return isGuarded() ? 'guard' : 'off';
+  }
+
   let lastCss = '';
   function render() {
-    if (shouldApply()) {
-      const css = buildCss(settings);
+    const m = mode();
+    if (m !== 'off') {
+      const css = m === 'invert' ? buildCss(settings) : GUARD_CSS;
       if (css !== lastCss) {
         lastCss = css;
         style.textContent = css;
@@ -222,7 +243,7 @@ video:fullscreen {
       watchedRoot = root;
       observer.observe(root, { childList: true });
     }
-    if (shouldApply() && (style.parentNode !== root || (sheet && !document.adoptedStyleSheets.includes(sheet)))) mount();
+    if (mode() !== 'off' && (style.parentNode !== root || (sheet && !document.adoptedStyleSheets.includes(sheet)))) mount();
   });
   observer.observe(document, { childList: true });
   if (document.documentElement) {
