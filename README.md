@@ -2,7 +2,7 @@
 
 Dark mode for every website in Chromium browsers, with per-site control and brightness/contrast tuning. It works in Chrome, Brave, Edge and other Chromium-based browsers.
 
-![icon](chrome-dark-mode/icons/icon128.png)
+![icon](icon128.png)
 
 > [!WARNING]
 > **Made with AI, no warranty.** This extension was written with the help of an AI assistant (Claude by Anthropic). It is provided **"as is", without warranty of any kind**. The author is **not responsible** for any damage, data loss, broken websites, security issues or other problems that come from using it. Review the code yourself and use it at your own risk.
@@ -23,12 +23,12 @@ Dark mode for every website in Chromium browsers, with per-site control and brig
 
 1. Download or clone this repository:
    ```bash
-   git clone https://github.com/eladth/chrome-dark-mode.git
+   git clone https://github.com/eladth/Chrome-Dark-Mode.git
    ```
    Or click **Code → Download ZIP** and unzip it.
 2. Open the extensions page: `chrome://extensions` (or `brave://extensions`, `edge://extensions`).
 3. Turn on **Developer mode**.
-4. Click **Load unpacked** and select the inner **`chrome-dark-mode/chrome-dark-mode`** folder (the one that contains `manifest.json`).
+4. Click **Load unpacked** and select the cloned (or unzipped) folder, the one that contains `manifest.json`.
 
 To update, pull the latest changes and click the reload ↻ icon on the extension's card.
 
@@ -59,12 +59,12 @@ The content script runs at `document_start` in every frame. It applies `filter: 
 ## Project structure
 
 ```
-chrome-dark-mode/
-  manifest.json      Extension manifest (Manifest V3)
-  content.js         Applies the dark theme and detects already-dark sites
-  background.js      Keyboard shortcuts, toolbar badge, applies to open tabs
-  popup.html/css/js  Toolbar popup UI
-  icons/             Toolbar and store icons
+manifest.json      Extension manifest (Manifest V3)
+content.js         Applies the dark theme and detects already-dark sites
+background.js      Keyboard shortcuts, toolbar badge, applies to open tabs
+popup.html/css/js  Toolbar popup UI
+icon*.png          Toolbar and store icons
+LICENSE            MIT license
 ```
 
 ## Permissions
@@ -73,6 +73,10 @@ chrome-dark-mode/
 | --- | --- |
 | `storage` | Saves your settings |
 | `scripting` + all sites | Applies dark mode to pages and to tabs that are already open |
+
+## License
+
+[MIT](LICENSE). See the license for the full no-warranty terms.
 
 ## Disclaimer
 
