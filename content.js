@@ -37,6 +37,12 @@
   const style = document.createElement('style');
   style.id = 'dark-mode-everywhere';
 
+  // A constructed stylesheet applies to the document even before <html> exists,
+  // so the very first paint is already dark. The <style> element is a backup in
+  // case a site overwrites document.adoptedStyleSheets.
+  let sheet = null;
+  try { sheet = new CSSStyleSheet(); } catch (_) {}
+
   const MEDIA = [
     'img', 'video', 'picture', 'canvas', 'iframe', 'embed', 'object',
     'svg image', '[style*="background-image"]', '[style*="background: url"]',
@@ -88,18 +94,42 @@ video:fullscreen {
     return true;
   }
 
+  function adopt(on) {
+    if (!sheet) return;
+    try {
+      const list = document.adoptedStyleSheets;
+      const has = list.includes(sheet);
+      if (on && !has) document.adoptedStyleSheets = [...list, sheet];
+      if (!on && has) document.adoptedStyleSheets = list.filter((s) => s !== sheet);
+    } catch (_) {}
+  }
+
   function mount() {
+    adopt(true);
     const root = document.documentElement;
     if (root && style.parentNode !== root) root.appendChild(style);
   }
 
+  let lastCss = '';
   function render() {
     if (shouldApply()) {
-      style.textContent = buildCss(settings);
+      const css = buildCss(settings);
+      if (css !== lastCss) {
+        lastCss = css;
+        style.textContent = css;
+        if (sheet) { try { sheet.replaceSync(css); } catch (_) {} }
+      }
       mount();
     } else {
       style.remove();
+      adopt(false);
     }
+  }
+
+  // Temporarily switch our styles off (used while measuring the page's own colours).
+  function setDisabled(off) {
+    if (style.sheet) style.sheet.disabled = off;
+    if (sheet) sheet.disabled = off;
   }
 
   // ---- already-dark detection -------------------------------------------
@@ -123,8 +153,7 @@ video:fullscreen {
 
   function measureDark() {
     if (!document.body) return null;
-    const sheet = style.sheet;
-    if (sheet) sheet.disabled = true; // measure the page's own colours
+    setDisabled(true); // measure the page's own colours
     try {
       const w = innerWidth, h = innerHeight;
       const points = [[0.5, 0.5], [0.5, 0.15], [0.2, 0.6], [0.8, 0.6], [0.5, 0.9]];
@@ -141,7 +170,7 @@ video:fullscreen {
       }
       return dark > light;
     } finally {
-      if (sheet) sheet.disabled = false;
+      setDisabled(false);
     }
   }
 
@@ -182,12 +211,24 @@ video:fullscreen {
   document.addEventListener('DOMContentLoaded', () => { mount(); render(); remeasure(); });
   window.addEventListener('load', remeasure);
 
-  // Some sites rebuild <html> children; keep our style attached.
+  // Attach the moment <html> appears (it may not exist yet at document_start),
+  // and re-attach if a site rebuilds <html>'s children or resets adoptedStyleSheets.
+  // MutationObserver callbacks run before the next paint, so there is no flash.
+  let watchedRoot = null;
   const observer = new MutationObserver(() => {
-    if (!extensionAlive()) { observer.disconnect(); style.remove(); return; }
-    if (shouldApply() && style.parentNode !== document.documentElement) mount();
+    if (!extensionAlive()) { observer.disconnect(); style.remove(); adopt(false); return; }
+    const root = document.documentElement;
+    if (root && root !== watchedRoot) {
+      watchedRoot = root;
+      observer.observe(root, { childList: true });
+    }
+    if (shouldApply() && (style.parentNode !== root || (sheet && !document.adoptedStyleSheets.includes(sheet)))) mount();
   });
-  observer.observe(document.documentElement, { childList: true });
+  observer.observe(document, { childList: true });
+  if (document.documentElement) {
+    watchedRoot = document.documentElement;
+    observer.observe(watchedRoot, { childList: true });
+  }
 
   if (isTop) {
     chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
