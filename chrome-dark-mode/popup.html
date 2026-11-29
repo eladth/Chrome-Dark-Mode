@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span class="moon">☾</span>
+      <span>Dark Mode</span>
+    </div>
+    <label class="switch" title="Dark mode on all sites">
+      <input type="checkbox" id="global">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <section class="site" id="siteSection">
+    <div class="row">
+      <div>
+        <div class="host" id="host">—</div>
+        <div class="status" id="status"></div>
+      </div>
+      <label class="switch" title="Dark mode on this site">
+        <input type="checkbox" id="site">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <button class="link" id="reset" hidden>Reset to default for this site</button>
+  </section>
+
+  <section class="site unavailable" id="unavailable" hidden>
+    Browser pages (brave://, the Web Store, PDFs) can't be changed by extensions. Reload the tab if the page was open before the extension was installed.
+  </section>
+
+  <section class="sliders">
+    <label>Brightness <output id="brightnessOut"></output>
+      <input type="range" id="brightness" min="50" max="150" step="1">
+    </label>
+    <label>Contrast <output id="contrastOut"></output>
+      <input type="range" id="contrast" min="50" max="150" step="1">
+    </label>
+    <label>Sepia <output id="sepiaOut"></output>
+      <input type="range" id="sepia" min="0" max="100" step="1">
+    </label>
+  </section>
+
+  <section class="options">
+    <label class="check">
+      <input type="checkbox" id="autoDetect">
+      Skip sites that are already dark
+    </label>
+    <button class="link" id="resetTuning">Reset brightness/contrast/sepia</button>
+  </section>
+
+  <footer>Alt+Shift+D: this site · Alt+Shift+G: all sites</footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
